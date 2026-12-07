@@ -36,10 +36,14 @@ jobs:
           CONFIG_TARGET_x86_64=y
           CONFIG_TARGET_x86_64_Generic=y
           CONFIG_KERNEL_DEBUG_INFO=y
+          # CONFIG_KERNEL_DEBUG_INFO_REDUCED is not set
           CONFIG_KERNEL_DEBUG_INFO_BTF=y
           EOF
           make defconfig
-          grep -E "CONFIG_KERNEL_DEBUG_INFO_BTF|CONFIG_TARGET_x86_64_Generic" .config
+          echo "===== verify ====="
+          grep -E "^CONFIG_TARGET_x86_64_Generic=y" .config || echo "MISSING target profile"
+          grep -E "KERNEL_DEBUG_INFO" .config
+          grep -q "^CONFIG_KERNEL_DEBUG_INFO_BTF=y" .config || { echo "BTF NOT ENABLED"; exit 1; }
 
       - name: Build tools and toolchain
         working-directory: src
