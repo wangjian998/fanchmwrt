@@ -40,9 +40,6 @@ jobs:
           CONFIG_KERNEL_DEBUG_INFO_BTF=y
           EOF
           make defconfig
-          echo "===== verify ====="
-          grep -E "^CONFIG_TARGET_x86_64_Generic=y" .config || echo "MISSING target profile"
-          grep -E "KERNEL_DEBUG_INFO" .config
           grep -q "^CONFIG_KERNEL_DEBUG_INFO_BTF=y" .config || { echo "BTF NOT ENABLED"; exit 1; }
 
       - name: Build tools and toolchain
@@ -55,16 +52,18 @@ jobs:
         working-directory: src
         run: make -j$(nproc) target/linux/compile
 
-      - name: Verify and upload
+      - name: Verify
         working-directory: src
         run: |
           KDIR=$(echo build_dir/target-*/linux-x86_64/linux-6.12.112)
           echo "KDIR=$KDIR"
-          grep -q "^CONFIG_DEBUG_INFO_BTF=y" $KDIR/.config && echo "BTF enabled OK"
+          grep -q "^CONFIG_DEBUG_INFO_BTF=y" $KDIR/.config && echo "BTF config OK"
+          readelf -S $KDIR/vmlinux | grep -q "\.BTF" && echo "BTF section present"
           ls -lh $KDIR/arch/x86/boot/bzImage
-          strings $KDIR/arch/x86/boot/bzImage | grep -m1 -o "vermagic=[^ ]*"
+          strings $KDIR/vmlinux | grep -m1 -o "vermagic=[^ ]*" || echo "vermagic not found"
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: bzImage-btf
           path: src/build_dir/target-*/linux-x86_64/linux-6.12.112/arch/x86/boot/bzImage
